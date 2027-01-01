@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>משחק הפעלים: עבר בערבית</title>
+<meta name="claude:search" content="משחק תרגול בעברית לזמן עבר בבניין קל בערבית מדוברת, בתעתיק עברי מנוקד. בוחרים את הצורה הנכונה לפי הגוף או מתרגמים אותה, וצוברים ניקוד. עיצוב של אריחים צבעוניים עם ציור לכל פועל.">
+<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@500;800&family=Noto+Serif+Hebrew:wght@600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--bg:#e7f0ee;--ink:#10343b;--card:#fff;--tile:#0f6e78;--on:#fff;--ok:#1d7a3e;--no:#b3362c;box-sizing:border-box;padding:env(safe-area-inset-top,0) 0 env(safe-area-inset-bottom,0)}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark;--bg:#0c2227;--ink:#e4f3f0;--card:#15343a;--tile:#1c8791}}
+:root[data-theme=dark]{color-scheme:dark;--bg:#0c2227;--ink:#e4f3f0;--card:#15343a;--tile:#1c8791}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:Rubik,Arial,sans-serif}
+main{max-width:30rem;margin:auto;padding:1.25rem}
+h1{font-size:1.7rem;margin:.2rem 0 1rem}
+.bar{display:flex;justify-content:space-between;gap:.5rem;flex-wrap:wrap}
+.q{background:var(--card);border-radius:1.5rem 1.5rem .3rem 1.5rem;padding:1.5rem;text-align:center;margin:1rem 0;font-size:1.2rem}
+.q b{display:block;font:600 2.4rem/1.8 "Noto Serif Hebrew",serif}
+.opts{display:grid;grid-template-columns:1fr 1fr;gap:.7rem}
+button{font:500 1rem Rubik,Arial,sans-serif;cursor:pointer;border:2px solid var(--tile);border-radius:.8rem;padding:.5rem .8rem;background:transparent;color:var(--ink)}
+button:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
+.opts button{background:var(--tile);color:#fff;min-height:5rem;font:600 1.6rem/1.8 "Noto Serif Hebrew",serif}
+.opts button.ok{background:var(--ok);border-color:var(--ok)}
+.opts button.no{background:var(--no);border-color:var(--no)}
+[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+#fb{min-height:2.5rem;text-align:center;line-height:1.8}
+#next{display:block;margin:auto}
+.q svg{display:block;margin:0 auto .5rem;width:7rem;height:7rem;stroke:#10343b;stroke-width:3;stroke-linecap:round;stroke-linejoin:round;background:#fdf6e3;border-radius:50%}
+footer{text-align:center;margin-top:1.5rem}
+</style>
+</head>
+<body>
+<main>
+<h1>משחק הפעלים: זמן עבר</h1>
+<div class="bar">
+<div><button id="m0" aria-pressed="true">לערבית</button> <button id="m1" aria-pressed="false">לעברית</button></div>
+<div id="st" aria-live="polite"></div>
+</div>
+<div class="q" id="q"></div>
+<div class="opts" id="o"></div>
+<p id="fb" aria-live="polite"></p>
+<button id="next" hidden></button>
+<footer>קרדיט: מילכה ברקו גרש</footer>
+</main>
+<script>
+const P=['אַנַא','אִנְתַ','אִנְתִי','הֻוֵּ','הִיֵּ','אִחְנַא','אִנְתוּ','הֻמֵּ'];
+const H=['אני','אתה','את','הוא','היא','אנחנו','אתם','הם'];
+const V=[
+['אַכַּלְת אַכַּלְת אַכַּלְתִי אַכַּל אַכְּלַת אַכַּלְנַא אַכַּלְתוּ אַכַּלוּ','אכלתי אכלת אכלת אכל אכלה אכלנו אכלתם אכלו'],
+['כַּתַבְּת כַּתַבְּת כַּתַבְּתִי כַּתַבּ כַּתְבַּת כַּתַבְּנַא כַּתַבְּתוּ כַּתַבּוּ','כתבתי כתבת כתבת כתב כתבה כתבנו כתבתם כתבו'],
+['שְׁרִבְּת שְׁרִבְּת שְׁרִבְּתִי שִׁרִבּ שִׁרְבַּת שְׁרִבְּנַא שְׁרִבְּתוּ שִׁרְבּוּ','שתיתי שתית שתית שתה שתתה שתינו שתיתם שתו'],
+['פַתַחְת פַתַחְת פַתַחְתִי פַתַח פַתְחַת פַתַחְנַא פַתַחְתוּ פַתַחוּ','פתחתי פתחת פתחת פתח פתחה פתחנו פתחתם פתחו']];
+const A=[];V.forEach((v,i)=>{const a=v[0].split(' '),h=v[1].split(' ');a.forEach((f,p)=>A.push({v:i,f,p,he:H[p]+' '+h[p]}))});
+const $=id=>document.getElementById(id),mix=a=>{for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
+let mode=0,deck,n,score,streak,cur;
+const D=[
+'<ellipse cx="50" cy="66" rx="34" ry="12" fill="#fff"/><path d="M28 62q2-30 22-30t22 30q-22 9-44 0z" fill="#e9b45b"/><circle cx="43" cy="50" r="6" fill="#5a9e4b"/><circle cx="58" cy="53" r="7" fill="#d9534a"/>',
+'<rect x="24" y="22" width="42" height="56" rx="4" fill="#fff"/><path d="M32 36h24M32 46h24M32 56h14" fill="none"/><path d="M74 24l9 8-27 34-12 5 3-13z" fill="#f2c94c"/>',
+'<path d="M28 42h38v20q0 16-19 16T28 62z" fill="#4aa3c7"/><path d="M66 48q16 0 12 12t-14 10M38 32q-6-6 0-13M52 32q-6-6 0-13" fill="none"/>',
+'<path d="M30 20h40v62H30z" fill="#fff3b0"/><path d="M30 20l26 10v60l-26-8z" fill="#b9743f"/><circle cx="49" cy="58" r="3" fill="#f2c94c"/>'
+].map(s=>'<svg viewBox="0 0 100 100" aria-hidden="true">'+s+'</svg>');
+function start(){deck=mix([...A]).slice(0,10);n=score=streak=0;ask()}
+function stat(){$('st').textContent=`שאלה ${Math.min(n+1,10)} מתוך 10, ניקוד ${score}, רצף ${streak}`}
+function ask(){
+stat();$('fb').textContent='';$('next').hidden=true;$('o').innerHTML='';
+cur=deck[n];
+$('q').innerHTML=mode?`מה פירוש?<b>${cur.f}</b>`:`איך אומרים?<b>${cur.he}</b>${P[cur.p]}`;
+$('q').insertAdjacentHTML('afterbegin',D[cur.v]);
+const key=x=>mode?x.he:x.f,opts=[cur];
+for(const x of mix(A.filter(x=>x.v===cur.v))){if(opts.length<4&&x.f!==cur.f&&!opts.some(o=>key(o)===key(x)))opts.push(x)}
+mix(opts).forEach(x=>{const b=document.createElement('button');b.textContent=key(x);b.dataset.ok=key(x)===key(cur)?1:'';b.onclick=()=>pick(b);$('o').append(b)})
+}
+function pick(b){
+[...$('o').children].forEach(c=>{c.disabled=true;if(c.dataset.ok)c.className='ok'});
+if(b.dataset.ok){score++;streak++;$('fb').textContent='נכון!'}
+else{b.className='no';streak=0;$('fb').textContent=`התשובה: ${cur.he} = ${cur.f}`}
+stat();n++;$('next').hidden=false;$('next').textContent=n<10?'לשאלה הבאה':'לתוצאה';
+}
+$('next').onclick=()=>{
+if(n<10)return ask();
+if(n===10){n++;$('o').innerHTML='';$('fb').textContent='';$('q').innerHTML=`סיימתם!<b>${score} מתוך 10</b>`;$('next').textContent='משחק חדש';return}
+start()};
+[0,1].forEach(m=>$('m'+m).onclick=()=>{mode=m;$('m0').setAttribute('aria-pressed',!m);$('m1').setAttribute('aria-pressed',!!m);start()});
+start();
+</script>
+</body>
+</html>
